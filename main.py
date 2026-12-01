@@ -7,10 +7,10 @@ from tools import database, recipe
 
 
 
-def main():
-    database.setup_env()
-    #
-    # database.get_recipe_from_db(1)
+# def main():
+#     # database.setup_env()
+#     #
+#     # database.get_recipe_from_db(1)
 
 
 @asynccontextmanager
@@ -40,4 +40,4 @@ async def root():
 
 
 
-main()
+# main()

@@ -8,7 +8,8 @@ connection: psycopg.Connection | None = None
 
 def setup_env():
     env_path = Path(__file__).resolve().parent.parent / ".env"
-    load_dotenv(dotenv_path=env_path)
+    if env_path.is_file():
+        load_dotenv(dotenv_path=env_path, override=False)
     print(".env exists: ", env_path.exists())
 
 
