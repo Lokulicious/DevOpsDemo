@@ -7,12 +7,10 @@ from tools.recipe import Recipe
 connection: psycopg.Connection | None = None
 
 def setup_env():
-    try:
-        env_path = Path(__file__).resolve().parent.parent / ".env"
-        load_dotenv(dotenv_path=env_path)
-        print(".env exists: ", env_path.exists())
-    except:
-        print("Error occurred while getting .env")
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    load_dotenv(dotenv_path=env_path)
+    print(".env exists: ", env_path.exists())
+
 
 
 def connect_db():
@@ -93,8 +91,6 @@ def get_recipe_from_db(recipe_id):
     recipe_records = get_records_from_db(recipe_query)
     diet_records = get_records_from_db(diet_query)
     ingredient_records = get_records_from_db(ingredient_query)
-    print(type(diet_records))
-    print(type(ingredient_records))
 
 
     diet = [row[0] for row in diet_records]
