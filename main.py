@@ -1,42 +1,37 @@
-from fastapi import FastAPI
-import recipe
-from tools import database
+from contextlib import asynccontextmanager
 
-app = FastAPI()
+from fastapi import FastAPI
+from tools import database, recipe
+
+
 
 
 
 def main():
     database.setup_env()
-    database.print_output(
-        database.get_records_from_db("SELECT * FROM recipe;")
-    )
+    #
+    # database.get_recipe_from_db(1)
 
-    records = database.get_records_from_db("""
-        SELECT
-            r.id,
-            r.name,
-            c.name AS category,
-            r.instructions
-        FROM recipe r
-        JOIN category c ON r.category_id = c.id
-        WHERE r.name = 'Beef Rice Noodles';
-    """)
 
-    print("Type:", type(records))
-    print("Number of records:", len(records))
-    print("Records:", records)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    database.setup_env()
+    database.connect_db()
 
-    database.print_output(records)
+    try:
+        yield
+    finally:
+        database.disconnect_db()
 
+app = FastAPI(lifespan=lifespan)
 
 @app.get("/")
 async def root():
     return {"message": "This is a test"}
 
-@app.get("/recipe")
-async def root():
-    return recipe.get_recipe_dict(recipe.test_recipe)
+@app.get("/recipes/{recipe_id}")
+async def root(recipe_id: int):
+    return recipe.get_recipe_dict(database.get_recipe_from_db(recipe_id))
 
 @app.get("/tests")
 async def root():

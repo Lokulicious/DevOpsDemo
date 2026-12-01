@@ -2,7 +2,9 @@ import os
 from dotenv import load_dotenv
 from pathlib import Path
 import psycopg
+from tools.recipe import Recipe
 
+connection: psycopg.Connection | None = None
 
 def setup_env():
     try:
@@ -10,22 +12,35 @@ def setup_env():
         load_dotenv(dotenv_path=env_path)
         print(".env exists: ", env_path.exists())
     except:
-        print("Error occured while getting .env")
+        print("Error occurred while getting .env")
 
 
-def get_records_from_db(query):
-    with psycopg.connect(
+def connect_db():
+    global connection
+
+    connection = psycopg.connect(
             host=os.environ["DB_HOST"],
             port=int(os.environ["DB_PORT"]),
             dbname=os.environ["DB_NAME"],
             user=os.environ["DB_USER"],
             password=os.environ["DB_PASSWORD"],
             connect_timeout=10,
-    ) as conn:
-        with conn.cursor() as cur:
+    )
 
-            cur.execute(query)
-            return cur.fetchall()
+def disconnect_db():
+    global connection
+
+    if connection is not None:
+        connection.close()
+        connection = None
+
+
+
+def get_records_from_db(query):
+    with connection.cursor() as cur:
+
+        cur.execute(query)
+        return cur.fetchall()
 
 
 
@@ -46,5 +61,59 @@ def test_database():
 
     print_output(get_records_from_db(query))
 
-def query_recipe():
-    records = get_records_from_db()
+def get_recipe_from_db(recipe_id):
+    recipe_query = f"""
+        SELECT
+            r.name,
+            c.name AS category,
+            r.instructions
+        FROM recipe r
+        JOIN category c ON r.category_id = c.id
+        WHERE r.id = '{recipe_id}';
+    """
+    diet_query = f"""
+        SELECT
+            d.name
+        FROM recipe_diet rd
+        JOIN diet d ON rd.diet_id = d.id
+        WHERE rd.recipe_id = {recipe_id};
+    """
+
+    ingredient_query = f"""
+        SELECT
+            i.name as ingredient_name,
+            ri.quantity,
+            ri.unit
+        FROM recipe_ingredients ri
+        JOIN ingredient i ON ri.ingredient_id = i.id
+        WHERE ri.recipe_id = {recipe_id};
+    """
+
+
+    recipe_records = get_records_from_db(recipe_query)
+    diet_records = get_records_from_db(diet_query)
+    ingredient_records = get_records_from_db(ingredient_query)
+    print(type(diet_records))
+    print(type(ingredient_records))
+
+
+    diet = [row[0] for row in diet_records]
+    ingredients = {
+        name: {
+            "quantity": quantity,
+            "unity": unit
+        }
+        for name, quantity, unit in ingredient_records
+    }
+
+
+    return Recipe(recipe_records[0][0],
+                  recipe_records[0][1],
+                  diet,
+                  ingredients,
+                  recipe_records[0][2])
+
+
+
+
+
